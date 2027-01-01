@@ -1,9 +1,12 @@
 import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import AdmZip from 'adm-zip';
 import { parse } from 'csv-parse/sync';
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 
 const app = express();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3001;
 const STATIC_URL = 'https://gtfs.tpbi.ro/regional/BUCHAREST-REGION.zip';
 const LIVE_URLS = {
@@ -186,3 +189,11 @@ app.get('/api/departures', async (req,res) => {
   } catch(e) { res.status(502).json({error:e.message,message:'Nu am putut încărca programul stației.'}); }
 });
 app.listen(PORT,()=>console.log(`STB data API running at http://localhost:${PORT}`));
+app.use(express.static(path.join(__dirname, 'dist')));
+
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API endpoint not found' });
+  }
+  res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+});
